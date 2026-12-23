@@ -427,7 +427,7 @@ public class PrismPropertyValueImpl<T> extends PrismValueImpl
         if (this.expression != null) {
             clone.expression = this.expression.clone();
         }
-        clone.rawElement = this.rawElement;
+        clone.rawElement = this.rawElement != null ? this.rawElement.clone() : null;
     }
 
     /**

@@ -17,6 +17,8 @@ import org.xml.sax.SAXException;
 import com.evolveum.midpoint.prism.impl.PrismContextImpl;
 import com.evolveum.midpoint.prism.impl.PrismPropertyDefinitionImpl;
 import com.evolveum.midpoint.prism.impl.PrismPropertyValueImpl;
+import com.evolveum.midpoint.prism.impl.xnode.MapXNodeImpl;
+import com.evolveum.midpoint.prism.impl.xnode.PrimitiveXNodeImpl;
 import com.evolveum.midpoint.util.DOMUtil;
 import com.evolveum.midpoint.util.exception.SchemaException;
 
@@ -40,5 +42,26 @@ public class TestPrismPropertyValueImpl extends AbstractPrismTest {
 
         final Object realValue = value.applyDefinition(definitionWithDouble).getRealValue();
         Assertions.assertThat(realValue).isInstanceOf(convertedType);
+    }
+
+    /** Clone of a frozen raw value must be fully mutable, including its raw element. MID-13623. */
+    @Test
+    void rawValueIsFrozen_cloneValue_rawElementOfCloneShouldBeMutable() {
+        final PrimitiveXNodeImpl<String> primitive = new PrimitiveXNodeImpl<>("value");
+        final MapXNodeImpl rawElement = new MapXNodeImpl();
+        rawElement.put(new QName("item"), primitive);
+        final PrismPropertyValueImpl<String> original = new PrismPropertyValueImpl<>((String) null);
+        original.setRawElement(rawElement);
+        original.freeze();
+
+        final PrismPropertyValueImpl<String> clone = (PrismPropertyValueImpl<String>) original.clone();
+
+        Assertions.assertThat(clone.isImmutable()).isFalse();
+        Assertions.assertThat(clone.getRawElement().isImmutable()).isFalse();
+        Assertions.assertThat(clone.getRawElement()).isEqualTo(rawElement);
+        clone.getRawElement().setTrustDescriptor(new TrustDescriptor() {});
+        Assertions.assertThat(clone.getRawElement().getTrustDescriptor()).isNotNull();
+        Assertions.assertThat(original.getRawElement().getTrustDescriptor()).isNull();
+        Assertions.assertThat(original.getRawElement().isImmutable()).isTrue();
     }
 }
